@@ -16,6 +16,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify SHA-256 checksums manifest
+        run: sha256sum -c CHECKSUMS.sha256
+
       - name: Install elan and pinned Lean 4.35.0 toolchain
         run: |
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
@@ -33,6 +36,3 @@ jobs:
 
       - name: Run independent exact-arithmetic oracle
         run: python3 verify_sa3_allN_oracle.py
-
-      - name: Verify SHA-256 checksums manifest
-        run: sha256sum -c CHECKSUMS.sha256
