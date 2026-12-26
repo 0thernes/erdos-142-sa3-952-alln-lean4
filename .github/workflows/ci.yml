@@ -11,10 +11,14 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 150
+    env:
+      LEAN_NUM_THREADS: "2"
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Verify SHA-256 checksums manifest
         run: sha256sum -c CHECKSUMS.sha256
@@ -24,6 +28,19 @@ jobs:
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" show
+
+      - name: Check the compiler revision
+        run: test "$(lake env lean --githash)" = "eb6cafb7290e8bd5f2937522d8d804f58f02bafc"
+
+      # These eleven modules are independent. Avoid starting eleven large
+      # kernel reductions together on a single hosted runner.
+      - name: Build disjoint-mask certificates one at a time
+        shell: bash
+        run: |
+          set -euo pipefail
+          for index in {0..10}; do
+            lake build "+SA3AllN.Disjoint000C$index"
+          done
 
       - name: Build zero-Mathlib Lean 4.35.0 suite
         run: lake build
