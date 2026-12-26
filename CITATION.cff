@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this Lean 4 formalization or manuscript, please cite it as below."
+title: "An Unconditional All-N Pure-Kernel Lean 4 Proof of the Round-3 Sherali-Adams Lower Bound SA_3(H_3(N)) >= (952/2475) N"
+type: software
+authors:
+  - family-names: "Donahue"
+    given-names: "Alexander Stephen"
+    orcid: "https://orcid.org/0009-0006-8168-9648"
+    email: "0_0@0thernes.art"
+    affiliation: "Independent Researcher, Spokane, Washington, USA"
+version: "1.0.0"
+date-released: "2026-12-26"
+license: "Apache-2.0"
+repository-code: "https://github.com/0thernes/erdos-142-sa3-952-alln-lean4"
+url: "https://0thernes.art"
+keywords:
+  - "Erdos Problem 142"
+  - "Roth theorem"
+  - "Sherali-Adams hierarchy"
+  - "linear programming relaxation"
+  - "Lean 4"
+  - "zero-Mathlib"

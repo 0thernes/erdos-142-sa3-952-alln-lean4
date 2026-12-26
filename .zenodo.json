@@ -1,0 +1,33 @@
+{
+  "title": "An Unconditional All-N Pure-Kernel Lean 4 Proof of the Round-3 Sherali-Adams Lower Bound SA_3(H_3(N)) >= (952/2475) N",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-12-26",
+  "creators": [
+    {
+      "name": "Donahue, Alexander Stephen",
+      "affiliation": "Independent Researcher, Spokane, Washington, USA",
+      "orcid": "0009-0006-8168-9648"
+    }
+  ],
+  "description": "Unconditional all-N pure-kernel zero-Mathlib Lean 4.35.0 proof that the Round-3 Sherali-Adams relaxation of the 3-AP hypergraph H_3(N) achieves density at least 952/2475 for every N >= 1, strictly exceeding 3/8 by 191/19800.",
+  "access_right": "open",
+  "license": "apache-2.0",
+  "keywords": [
+    "Erdos Problem 142",
+    "Roth theorem",
+    "Sherali-Adams hierarchy",
+    "linear programming relaxation",
+    "Lean 4",
+    "zero-Mathlib"
+  ],
+  "version": "1.0.0",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/0thernes/erdos-142-sa3-952-alln-lean4",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ],
+  "notes": "Independent research preprint (not peer reviewed). Erd\u0151s Problem #142 remains open. AI-assisted proof engineering and typesetting disclosed; all formal theorems checked by the Lean 4.35.0 kernel strictly within [propext, Classical.choice, Quot.sound]."
+}

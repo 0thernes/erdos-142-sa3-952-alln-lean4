@@ -1,0 +1,38 @@
+name: Point 26 Zero-Mathlib Lean 4 & Oracle CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan and pinned Lean 4.35.0 toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" show
+
+      - name: Build zero-Mathlib Lean 4.35.0 suite
+        run: lake build
+
+      - name: Verify axioms strictly within standard Lean axioms
+        run: |
+          lake env lean VerifyAxioms.lean > /tmp/axioms_live.txt
+          cat /tmp/axioms_live.txt
+          diff -u AXIOMS.txt /tmp/axioms_live.txt
+
+      - name: Run independent exact-arithmetic oracle
+        run: python3 verify_sa3_allN_oracle.py
+
+      - name: Verify SHA-256 checksums manifest
+        run: sha256sum -c CHECKSUMS.sha256

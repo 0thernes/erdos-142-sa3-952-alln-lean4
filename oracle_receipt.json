@@ -1,0 +1,27 @@
+{
+  "track": "P26_SA3_AllN_Lean4",
+  "author": "Alexander Stephen Donahue",
+  "orcid": "0009-0006-8168-9648",
+  "timestamp_utc": "2026-12-26T18:03:38Z",
+  "status": "ALL_PASSED",
+  "exhaustive_small_N": {
+    "max_N_exhaustive": 12,
+    "total_atoms_checked": 27624,
+    "total_lifts_checked": 149539,
+    "min_atom": 0,
+    "min_lift": 0,
+    "tight_zero_atoms": 1621,
+    "tight_zero_lifts": 8613,
+    "exact_density": "952/2475",
+    "margin_above_3_8": "191/19800"
+  },
+  "lean_hygiene": {
+    "lean_files_scanned": 26,
+    "violations": 0
+  },
+  "axioms_audit": {
+    "present": true,
+    "audited_theorems": 12,
+    "bad_axioms": 0
+  }
+}

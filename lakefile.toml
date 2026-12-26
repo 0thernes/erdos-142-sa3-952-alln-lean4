@@ -1,0 +1,12 @@
+name = "SA3AllN"
+version = "1.0.0"
+defaultTargets = ["SA3AllN", "VerifyAxioms", "AdversarialTests"]
+
+[[lean_lib]]
+name = "SA3AllN"
+
+[[lean_lib]]
+name = "VerifyAxioms"
+
+[[lean_lib]]
+name = "AdversarialTests"

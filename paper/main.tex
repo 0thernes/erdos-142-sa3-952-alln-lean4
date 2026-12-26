@@ -1,0 +1,168 @@
+\documentclass[11pt]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage[margin=1in]{geometry}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\SA}{\mathrm{SA}}
+
+\title[Unconditional All-$N$ Round-3 Sherali--Adams Lower Bound $952/2475$ on $H_3(N)$]{An Unconditional All-$N$ Pure-Kernel Lean~4 Proof of the Round-3 Sherali--Adams Lower Bound $\SA_3(H_3(N)) \ge \frac{952}{2475}\,N$}
+
+\author{Alexander Stephen Donahue}
+\address{Independent Researcher, Spokane, Washington, USA}
+\email{0\_0@0thernes.art}
+\thanks{ORCID: \href{https://orcid.org/0009-0006-8168-9648}{0009-0006-8168-9648}. Code and machine-checked Lean~4 artifacts: \url{https://github.com/0thernes}. Research preprint (not peer reviewed); AI-assisted proof engineering and typesetting were used under human direction, with all formal theorems independently checked by the zero-Mathlib Lean~4.35.0 kernel.}
+
+\subjclass[2020]{11B25, 05D10, 90C05, 68V20}
+\keywords{Erd\H{o}s Problem \#142, Roth's theorem, Sherali--Adams hierarchy, linear programming relaxation, Lean~4, formal verification}
+
+\date{December 26, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We establish an unconditional, all-$N$ machine-checked lower bound on the Round-3 Sherali--Adams linear programming relaxation $\SA_3(H_3(N))$ of the integer 3-term arithmetic progression hypergraph $H_3(N)$ on $\{0, 1, \dots, N-1\}$. Specifically, we construct an explicit integer-scaled ($D = 49{,}500$), affine-invariant, 6-ratio pseudo-distribution $y_{952}$ on all subsets of size at most $4$ and prove inside pure-kernel, zero-Mathlib Lean~4.35.0 (zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, axioms strictly within $[\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}]$) that $y_{952}$ is permutation-invariant and Round-3 Sherali--Adams feasible for \emph{every} $N \in \mathbb{N}$ simultaneously, with exact singleton sum $19{,}040\,N$. This proves
+\[
+\frac{\SA_3(H_3(N))}{N} \;\ge\; \frac{19{,}040}{49{,}500} \;=\; \frac{952}{2475} \;\approx\; 0.384646\ldots \qquad (\forall N \ge 1),
+\]
+strictly exceeding the $3/8$ threshold by exact margin $191/19{,}800$ and the $1/3$ barrier by $127/2475$, without restricting $N$ to any finite LP instance size (such as $N \le 60$ or a 1.92M-row finite dual).
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+For $N \ge 1$, let $H_3(N)$ denote the 3-uniform hypergraph on $\{0, 1, \dots, N-1\}$ whose hyperedges are the nontrivial 3-term arithmetic progressions $\{a, a+d, a+2d\}$ ($d \ge 1$, $a+2d < N$). While Roth's theorem and the quasipolynomial breakthrough of Kelley--Meka~\cite{KM2023} prove that the true independence number satisfies $r_3(N) = o(N)$, linear programming hierarchies such as the Sherali--Adams hierarchy~\cite{SA1990} admit constant-density fractional solutions.
+
+A finite-scale linear program at $N \approx 60$ can exhibit a $1.92 \times 10^6$-row Round-3 Sherali--Adams constraint system whose optimal fractional density reaches $952/2475 \approx 0.384646$, surpassing $3/8 = 0.375$. However, certifying a single finite $N$ does not prove that $\SA_3(H_3(N))/N \ge 952/2475$ persists for arbitrarily large $N$. In this paper we lift the $952/2475$ lower bound from finite LP instances to an \emph{unconditional all-$N$ theorem} proved entirely inside the pure kernel of zero-Mathlib Lean~4.35.0.
+
+\subsection{Main Theorem}
+
+\begin{definition}[Round-$r$ Sherali--Adams Feasibility]
+Let $D > 0$ be an integer denominator and $y : \mathrm{List}\,\mathbb{N} \to \Z$ a moment map. For disjoint duplicate-free lists $I, J \subseteq \{0,\dots,N-1\}$, define the inclusion--exclusion atom
+\[
+\mathrm{saAtom}_y(I, J) \;=\; \sum_{S \subseteq J} (-1)^{|S|}\, y(I \cup S),
+\]
+and the Boolean multiplication $\mathrm{saAtomMulX}_y(I, J, e)$ equal to $\mathrm{saAtom}_y(I, J)$ if $e \in I$, $0$ if $e \in J$, and $\mathrm{saAtom}_y(I \cup \{e\}, J)$ otherwise. We say $y$ is $\mathsf{SARoundSymFeasible}\;3\;3\;N\;D$ if $y(\emptyset) = D$, $y$ is invariant under set-membership permutation, $\mathrm{saAtom}_y(I, J) \ge 0$ for all disjoint $I, J$ with $|I|+|J| \le 4$, and for every 3-AP $(a, a+d, a+2d)$ in $\{0,\dots,N-1\}$ and every disjoint $I, J$ with $|I|+|J| \le 3$,
+\[
+2\,\mathrm{saAtom}_y(I, J) - \sum_{t=0}^{2} \mathrm{saAtomMulX}_y(I, J, a + td) \;\ge\; 0.
+\]
+\end{definition}
+
+\begin{theorem}[Unconditional All-$N$ Round-3 Sherali--Adams Lower Bound]\label{thm:main}
+There exists an explicit integer-scaled affine-invariant pseudo-distribution $y_{952}$ with denominator $D_{952} = 49{,}500$ such that for \emph{every} $N \in \mathbb{N}$:
+\begin{enumerate}[label=(\roman*),leftmargin=2em]
+  \item $y_{952}$ satisfies $\mathsf{SARoundSymFeasible}\;3\;3\;N\;49500\;y_{952}$;
+  \item the exact singleton sum satisfies
+  \[
+    \sum_{x=0}^{N-1} y_{952}([x]) \;=\; 19{,}040\,N,
+    \qquad
+    2475 \sum_{x=0}^{N-1} y_{952}([x]) \;=\; 952 \cdot D_{952} \cdot N;
+  \]
+  \item for every $N \ge 1$, the density strictly beats $3/8$:
+  \[
+    8 \sum_{x=0}^{N-1} y_{952}([x]) \;=\; 3 \cdot D_{952} \cdot N + 3820\,N \;>\; 3 \cdot D_{952} \cdot N.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\section{Construction of $y_{952}$ and Universal All-$N$ Reduction}
+
+The pseudo-distribution $y_{952}$ assigns exact integer moments at scale $D_{952} = 49{,}500$ depending solely on the affine gap-ratio type of the sorted deduplicated subset:
+\begin{itemize}[leftmargin=1.5em]
+  \item $y_{952}(\emptyset) = 49{,}500$, $y_{952}(\{x\}) = 19{,}040$, $y_{952}(\{x,y\}) = 5{,}948$.
+  \item For a triple $\{u < v < w\}$ with positive gaps $(p, q) = (v - u, w - v)$, $y_{952}$ assigns $0$ if $p = q$ (3-AP), $2376$ for ratio $1{:}2$ (tag $4$), $1408$ for $1{:}3$ (tag $5$), $1936$ for $1{:}7$ (tag $6$), $1172$ for $1{:}6$ or $3{:}4$ (tags $7,8$), $1140$ for $2{:}7$ (tag $9$), and $1236$ generically (tag $3$).
+  \item For a 4-tuple $\{u_0 < u_1 < u_2 < u_3\}$, $y_{952}$ vanishes whenever any sub-triple is a 3-AP, and otherwise takes an exact affine-invariant table value $\mathrm{quadW952}(u_0,u_1,u_2,u_3) \in [88, 1320]$ obeying sharp face-dependent lower and upper bounds $\mathrm{quadMinLB} \le \mathrm{quadW952} \le \mathrm{quadMaxUB}$.
+\end{itemize}
+
+\subsection{Exact Marginalization and Translation-Scale Reduction}
+
+Using the exact inclusion--exclusion splitting identity $\mathrm{liftVal}(I, J) = \mathrm{liftVal}(z :: I, J) + \mathrm{liftVal}(I, z :: J)$ (\texttt{Marginalize.lean}), every Round-3 lift constraint with $|I| + |J| \le 3$ reduces inductively to $|I| + |J| = 3$. By translation invariance of $y_{952}$ (shifting $a \mapsto 0$), the entire infinite family of all-$N$ constraints reduces to proving
+\[
+0 \;\le\; \mathrm{lift8\_952}(0, d, x, y, z, b_0, b_1, b_2)
+\]
+for every $d > 0$, all distinct integers $x, y, z \in \Z$, and every Boolean sign pattern $(b_0, b_1, b_2) \in \{\mathrm{false}, \mathrm{true}\}^3$.
+
+\subsection{Exhaustive Overlap and Mask Decomposition}
+
+We discharge the universal inequality $\mathrm{lift8\_952}(0, d, x, y, z, b_0, b_1, b_2) \ge 0$ across all parameter regimes in four modular files:
+\begin{enumerate}[leftmargin=1.8em]
+  \item \textbf{Overlaps $\ge 1$ (\texttt{Overlap321.lean}):} Whenever $|\{x, y, z\} \cap \{0, d, 2d\}| \in \{1, 2, 3\}$, scaling reduces all non-generic configurations to finite rational lists over denominator $504$, verified purely by \texttt{decide}.
+  \item \textbf{Disjoint non-\texttt{000} masks (\texttt{DisjointEasyAnd111.lean}):} For $\{x, y, z\} \cap \{0, d, 2d\} = \emptyset$ and $(b_0, b_1, b_2) \neq (\mathrm{false}, \mathrm{false}, \mathrm{false})$, symmetry reduces the 7 masks to \texttt{110}, \texttt{100}, and \texttt{111}, discharged by face bounds and pure-kernel checks over \texttt{pairs2AP} and \texttt{pairs2Heavy}.
+  \item \textbf{Disjoint mask \texttt{000} (\texttt{Disjoint000Cert.lean}, \texttt{Disjoint000.lean}):} Writing
+  \[
+    \mathrm{lift8\_952}(0, d, x, y, z, \mathrm{false}, \mathrm{false}, \mathrm{false}) \;=\; 16860 - 2\,t_U - T(0) - T(d) - T(2d),
+  \]
+  where $T(e) = w(x,y,e) + w(x,z,e) + w(y,z,e) - \mathrm{quadW952}(x,y,z,e)$, let $H = \{4, 5, 6\}$ denote the heavy ratios ($1{:}2, 1{:}3, 1{:}7$). A pure-kernel $8^4$-case table check bounds $T(e)$ via $\mathrm{quadMinLB}$ in terms of $t_U$ and the count of $H$-hits at $e$:
+  \begin{itemize}[leftmargin=1.2em]
+    \item \emph{Case 1 (every pair in $\{x,y,z\}$ hits $\le 1$ edge in $H$):} If $t_U \notin H$, total $H$-hits $\le 3$ gives $+480$ arithmetic slack immediately. If $t_U \in H$ and some edge $e$ has $\ge 2$ hits in $H$, normalizing $(e, x) \mapsto (0, 168)$ collapses $\{e, x, y, z\}$ to $18 \times 18 = 324$ rational 4-point shapes where exact $\mathrm{quadW952}$ yields $2t_U + T(e) \le 8748$ ($7780$ for $t_U \neq 4$), closing $(0,0,2/3)$ and $(0,1,2/3)$ with $+336$ slack. If every edge has $\le 1$ hit and total hits $\le 2$, pure arithmetic closes; the remaining $(1,1,1)$ bijection solves an exact integer $3\times 3$ Cramer system (plus 2 degenerate lines intersected with $t_U \in H$), verified in kernel across all $18^3$ triples.
+    \item \emph{Case 2 (some pair $(x,y)$ hits $\ge 2$ edges in $H$):} By reflection $w \mapsto 2d - w$, assume $x + y \le 2d$. If $z$ hits $0$ of the $7$ triples involving $z$ in $H$, pure $\mathrm{quadMinLB}$ arithmetic gives $+480$ slack universally. Otherwise $(x,y)$ belongs to $220$ reduced half-pairs and $z$ belongs to the exact $168D$-scaled 7-line candidate set ($22{,}290$ triples total, verified in 11 pure-kernel chunks of 20 pairs with exact minimum $0$ achieved at $19$ tight configurations).
+  \end{itemize}
+\end{enumerate}
+
+\section{Lean~4 Verification Architecture and Epistemic Scope}
+
+Table~\ref{tab:p26mods} lists the zero-Mathlib Lean~4.35.0 modules in \texttt{P26\_SA3\_\allowbreak AllN\_Lean4}. All 12 audited headline theorems depend strictly on standard Lean axioms ($[\texttt{propext},\allowbreak \texttt{Classical.choice},\allowbreak \texttt{Quot.sound}]$ or fewer), with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and zero custom axioms.
+
+\begin{table}[ht]
+\centering
+\caption{Zero-Mathlib Lean~4.35.0 architecture for Point~26 (\texttt{P26\_SA3\_AllN\_Lean4}).}
+\label{tab:p26mods}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}p{0.36\linewidth}@{}}
+\toprule
+Module & Role & Key Proved Result \\
+\midrule
+\texttt{SA3AllN.SA3Defs} & Verbatim $\SA_r$ spec, $y_{952}$, scaling & \texttt{quadW952\_bounds}, \texttt{lift8\_952\_scale} \\
+\texttt{SA3AllN.AtomsAllN} & Permutation invariance \& 4-site atoms & \texttt{y952\_perm}, \texttt{y952\_all\_atoms\_nonneg\_all\_N} \\
+\texttt{SA3AllN.Marginalize} & Exact inclusion--exclusion reduction & \texttt{ap\_lift\_nonneg\_of\_lift8\_all} \\
+\texttt{SA3AllN.Overlap321} & Overlaps 1, 2, 3 closure & \texttt{lift8\_952\_overlap\_ge1} \\
+\texttt{SA3AllN.DisjointEasyAnd111} & Disjoint masks \texttt{110}, \texttt{100}, \texttt{111} & \texttt{lift8\_disjoint\_not000} \\
+\texttt{SA3AllN.Disjoint000} & Disjoint mask \texttt{000} \& unification & \texttt{lift8\_disjoint\_000}, \texttt{lift8\_952\_all\_nonneg} \\
+\texttt{SA3AllN.Main} & Headline all-$N$ lower bound & Theorem~\ref{thm:main} (\texttt{sa3\_952\_symFeasible\_all\_N}) \\
+\texttt{VerifyAxioms}, \texttt{AdversarialTests} & Axiom audit \& positive/negative controls & Standard axioms only; rejects $3$-AP \& overdensity \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Explicit Verification Boundaries}
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Kernel-checked results:} Theorem~\ref{thm:main} holds unconditionally for every $N \in \mathbb{N}$ inside pure-kernel zero-Mathlib Lean~4.35.0; \texttt{AdversarialTests.lean} verifies non-vacuity at $N = 1000$ and proves that \texttt{SARoundFeasible} rejects both nonzero 3-AP moments and overdensity singletons.
+  \item \textbf{Independent computational audit:} \texttt{verify\_sa3\_allN\_oracle.py} directly brute-forces every $\SA_3$ atom ($|I|+|J| \le 4$) and every Round-3 3-AP lift ($|I|+|J| \le 3$) for $N = 1 \dots 12$ in exact integer arithmetic with zero floating point, confirms forbidden-token hygiene across all Lean files, and verifies \texttt{AXIOMS.txt}.
+  \item \textbf{Open boundaries:} Erd\H{o}s Problem~\#142 remains open. This theorem proves a lower bound on the Round-3 Sherali--Adams LP relaxation $\SA_3(H_3(N))$; it does not establish whether $952/2475$ is the exact asymptotic limit $\lim_{N\to\infty} \SA_3(H_3(N))/N$ (only that the limit is at least $952/2475$), nor does it affect higher rounds $\SA_r$ ($r \ge 4$) or Lasserre SDP relaxations. Not peer reviewed; AI assistance disclosed.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{KM2023}
+Z.~Kelley and R.~Meka,
+\emph{Strong bounds for 3-progressions},
+2023 IEEE 64th Annual Symposium on Foundations of Computer Science (FOCS), pp.~933--973, arXiv:2302.05537.
+
+\bibitem{Roth1953}
+K.~F.~Roth,
+\emph{On certain sets of integers},
+J.\ London Math.\ Soc.\ \textbf{28} (1953), 104--109.
+
+\bibitem{SA1990}
+H.~D.~Sherali and W.~P.~Adams,
+\emph{A hierarchy of relaxations between the continuous and convex hull representations for zero-one programming problems},
+SIAM J.\ Discrete Math.\ \textbf{3} (1990), no.~3, 411--430.
+\end{thebibliography}
+
+\end{document}
