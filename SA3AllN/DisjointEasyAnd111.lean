@@ -168,7 +168,7 @@ private theorem face6_in_sorted4 (a b c d u0 u1 u2 u3 : Int)
     | (rw [ha, hb', hc] at h6
        try simp only [triTag952_swap01, triTag952_swap12] at h6
        try simp only [triTag952_swap01, triTag952_swap12]
-       simp only [h6, eq_self_iff_true, true_or, or_true])
+       simp only [h6, true_or, or_true])
 
 /-- Whenever any face of a quadruple has tag `6` (`1:7`), `quadW952 a b c d ≤ 968`. -/
 theorem quadW952_le_968_of_tag6 (a b c d : Int)

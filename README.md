@@ -39,9 +39,31 @@ Brute-forces all `27,624` SA$_3$ atoms ($|I|+|J| \le 4$) and `149,539` Round-3 3
 
 ## Reproduction
 
+Run from the repository root with Bash, Python 3.10 or later, GNU coreutils
+and the pinned Lean toolchain. Build the disjoint cases one at a time to
+limit peak memory. The final build includes all default targets and both
+positive and negative controls.
+
 ```bash
+sha256sum -c --strict CHECKSUMS.sha256
+python3 -B -m unittest -v test_oracle.py
+python3 -B verify_sa3_allN_oracle.py
+for part in C{0..10}; do
+  lake build "+SA3AllN.Disjoint000$part" || exit 1
+done
 lake build
-lake env lean VerifyAxioms.lean
-python3 verify_sa3_allN_oracle.py
-sha256sum -c CHECKSUMS.sha256
+set -o pipefail
+lake env lean VerifyAxioms.lean | diff -u AXIOMS.txt -
+python3 -B verify_sa3_allN_oracle.py --compare-lean
 ```
+
+The Python evaluator uses reduced gaps and a table of exceptional patterns.
+It checks the archived counts without rewriting the receipt. The final command
+compares all 794 moments for subsets of size at most four on 12 sites with
+`SA3AllN.y952`. The finite check does not imply the all-`N` result. That result
+requires the Lean proof.
+
+The disjoint edge `(0,4,8)` with negative literals at `(1,3,9)` gives a lift
+of exactly zero. The earlier example has slack 4,404. Both values are now
+checked by equality in `AdversarialTests.lean`. A single tight constraint
+does not establish the optimum of the relaxation.

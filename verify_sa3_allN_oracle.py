@@ -7,46 +7,104 @@ SPDX-License-Identifier: Apache-2.0
 """
 from __future__ import annotations
 
+import argparse
+import functools
 import itertools
+import subprocess
 import json
 import math
 import re
-from datetime import datetime, timezone
+from datetime import datetime
 from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
 
-def load_exact_y952():
-    lines = (ROOT / "verify_952_subcases.py").read_text(encoding="utf-8").splitlines()
-    i0 = next(i for i, l in enumerate(lines) if l.startswith("TW ="))
-    i1 = next(i for i, l in enumerate(lines) if l.startswith("def lift8"))
-    ns = {"Fraction": Fraction, "math": math}
-    exec("\n".join(lines[i0:i1]), ns)
-    return ns["TW"], ns["tri_cls"], ns["quad_w"]
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
 
 
-def brute_force_small_N(TW, tri_cls, quad_w, max_n: int = 12) -> dict:
-    """Directly verify EVERY SA_3 atom (|I|+|J|<=4) and EVERY 3-AP lift (|I|+|J|<=3) for N=1..max_n."""
-    D = 49500
-    W1 = 19040
-    W2 = 5948
+# Independent integer evaluator of the tables in SA3AllN/SA3Defs.lean.
+# Site gaps are positive. Normalize by their gcd and identify a pattern
+# with its reversal. Tags 7, 8 and 9 affect the generic-face exception.
+TRIPLES = {(1, 1): 0, (1, 2): 4, (1, 3): 5, (1, 7): 6,
+           (1, 6): 7, (3, 4): 8, (2, 7): 9}
+TRIPLE_WEIGHTS = {0: 0, 3: 1236, 4: 2376, 5: 1408, 6: 1936,
+                  7: 1172, 8: 1172, 9: 1140}
+FACE_WEIGHTS = {
+    (2, 0, 0): 872, (2, 1, 0): 968, (1, 2, 0): 364,
+    (1, 1, 0): 364, (2, 2, 0): 1320, (1, 0, 1): 672,
+    (0, 2, 0): 88, (0, 1, 1): 88, (0, 0, 2): 968,
+    (1, 0, 0): 364, (0, 1, 0): 88, (0, 0, 1): 88, (0, 0, 0): 88,
+}
+SPECIAL_GAPS = {(1, 3, 2): 88, (2, 1, 5): 88, (2, 4, 3): 572,
+                (2, 1, 6): 568, (1, 2, 4): 808, (1, 2, 6): 1024, (3, 1, 8): 212}
 
-    def y952(S: frozenset[int]) -> int:
-        k = len(S)
-        if k == 0:
-            return D
-        if k == 1:
-            return W1
-        if k == 2:
-            return W2
-        pts = sorted(S)
-        if k == 3:
-            return TW[tri_cls(pts[0], pts[1], pts[2])]
-        if k == 4:
-            return quad_w(pts[0], pts[1], pts[2], pts[3])
-        raise ValueError(f"Unsupported subset size {k}")
+
+def normalized(gaps):
+    divisor = math.gcd(*gaps)
+    reduced = tuple(g // divisor for g in gaps)
+    return min(reduced, reduced[::-1])
+
+
+def triple(a, b, c):
+    return TRIPLES.get(normalized((b-a, c-b)), 3)
+
+
+def quad_weight(a, b, c, d):
+    faces = [triple(*t) for t in itertools.combinations((a, b, c, d), 3)]
+    if 0 in faces:
+        return 0
+    if faces.count(4) == 1 and faces.count(3) == 3:
+        return 212
+    gaps = normalized((b-a, c-b, d-c))
+    counts = tuple(faces.count(tag) for tag in (4, 5, 6))
+    return SPECIAL_GAPS.get(gaps, FACE_WEIGHTS.get(counts, 0))
+
+
+@functools.lru_cache(maxsize=4096)
+def y952(S: frozenset[int]) -> int:
+    sites = sorted(S)
+    if len(sites) <= 2:
+        return (49500, 19040, 5948)[len(sites)]
+    if len(sites) == 3:
+        return TRIPLE_WEIGHTS[triple(*sites)]
+    if len(sites) == 4:
+        return quad_weight(*sites)
+    raise ValueError("Moment outside degree four")
+
+
+def compare_lean():
+    """Check the full table used in the finite scan against the pinned Lean definition."""
+    program = """
+import SA3AllN.SA3Defs
+#eval show IO Unit from do
+  for mask in [:4096] do
+    let sites := (List.range 12).filter fun i => mask.testBit i
+    if sites.length <= 4 then
+      IO.println s!"{mask} {SA3AllN.y952 sites}"
+"""
+    proc = subprocess.run(
+        ["lake", "env", "lean", "--stdin"], cwd=ROOT,
+        input=program, text=True, encoding="utf-8", capture_output=True
+    )
+    require(proc.returncode == 0, proc.stdout + proc.stderr)
+    actual = proc.stdout.splitlines()
+    expected = []
+    for mask in range(1 << 12):
+        if mask.bit_count() <= 4:
+            S = frozenset(i for i in range(12) if mask & (1 << i))
+            expected.append(f"{mask} {y952(S)}")
+    require(len(actual) == len(expected) == 794, f"Unexpected table size {len(actual)}")
+    for got, want in zip(actual, expected):
+        require(got == want, f"Lean returned {got!r}, expected {want!r}")
+    print("All 794 set moments agree with Lean for degrees zero through four on 12 sites.")
+
+
+def brute_force_small_N(max_n: int = 12) -> dict:
+    """Enumerate disjoint literal sets and all 3-AP lifts on each interval."""
 
     def sa_atom(I: frozenset[int], J: frozenset[int]) -> int:
         total = 0
@@ -73,9 +131,9 @@ def brute_force_small_N(TW, tri_cls, quad_w, max_n: int = 12) -> dict:
 
     for N in range(1, max_n + 1):
         # Singleton sum check
-        assert sum(y952(frozenset([x])) for x in range(N)) == 19040 * N
-        assert Fraction(19040, 49500) == Fraction(952, 2475)
-        assert Fraction(952, 2475) - Fraction(3, 8) == Fraction(191, 19800)
+        require(sum(y952(frozenset([x])) for x in range(N)) == 19040 * N, "Singleton sum")
+        require(Fraction(19040, 49500) == Fraction(952, 2475), "Density")
+        require(Fraction(952, 2475) - Fraction(3, 8) == Fraction(191, 19800), "Margin")
         # All atoms |S| <= 4
         for sz in range(min(4, N) + 1):
             for S in itertools.combinations(range(N), sz):
@@ -84,7 +142,7 @@ def brute_force_small_N(TW, tri_cls, quad_w, max_n: int = 12) -> dict:
                     I = frozenset(S[i] for i in range(sz) if (mask >> i) & 1)
                     J = S_set - I
                     val = sa_atom(I, J)
-                    assert val >= 0, f"Negative atom at N={N}, I={I}, J={J}: {val}"
+                    require(val >= 0, f"Negative atom at N={N}, I={I}, J={J}: {val}")
                     total_atoms += 1
                     min_atom = min(min_atom, val)
                     if val == 0:
@@ -104,7 +162,7 @@ def brute_force_small_N(TW, tri_cls, quad_w, max_n: int = 12) -> dict:
                             + sa_atom_mul_x(I, J, a + d)
                             + sa_atom_mul_x(I, J, a + 2 * d)
                         )
-                        assert val >= 0, f"Negative lift at N={N}, AP=({a},{d}), I={I}, J={J}: {val}"
+                        require(val >= 0, f"Negative lift at N={N}, AP=({a},{d}), I={I}, J={J}: {val}")
                         total_lifts += 1
                         min_lift = min(min_lift, val)
                         if val == 0:
@@ -141,48 +199,67 @@ def scan_lean_hygiene() -> dict:
         for pat, label in forbidden:
             if re.search(pat, cleaned, flags=re.M):
                 violations.append({"file": str(p.relative_to(ROOT)), "token": label})
-    assert not violations, f"Lean hygiene violations: {violations}"
+    require(not violations, f"Lean hygiene violations: {violations}")
     return {"lean_files_scanned": len(lean_files), "violations": 0}
 
 
 def check_axioms_file() -> dict:
-    ax_path = ROOT / "AXIOMS.txt"
-    if not ax_path.exists():
-        return {"present": False}
-    txt = ax_path.read_text(encoding="utf-8")
+    declarations = re.findall(r"(?m)^#print axioms (\S+)$",
+                              (ROOT / "VerifyAxioms.lean").read_text(encoding="utf-8"))
+    lines = (ROOT / "AXIOMS.txt").read_text(encoding="utf-8").splitlines()
+    require(len(lines) == len(set(declarations)) == len(declarations) == 12,
+            "Expected one line for each of the twelve distinct declarations")
     allowed = {"propext", "Classical.choice", "Quot.sound"}
-    theorems = []
-    for line in txt.splitlines():
-        m = re.match(r"^'([^']+)' depends on axioms: \[([^\]]*)\]", line.strip())
-        if m:
-            name = m.group(1)
-            axs = [a.strip() for a in m.group(2).split(",") if a.strip()]
-            bad = [a for a in axs if a not in allowed]
-            assert not bad, f"Forbidden axioms in {name}: {bad}"
-            theorems.append({"theorem": name, "axioms": axs})
-    assert len(theorems) >= 10, f"Expected >=10 audited theorems in AXIOMS.txt, got {len(theorems)}"
-    return {"present": True, "audited_theorems": len(theorems), "bad_axioms": 0}
+    for name, line in zip(declarations, lines):
+        m = re.fullmatch(r"'([^']+)' depends on axioms: \[([^\]]*)\]", line)
+        require(m is not None and name == m[1], f"Wrong declaration or format for {name}")
+        axs = m[2].split(", ")
+        require(len(set(axs)) == len(axs) and set(axs) <= allowed,
+                f"Unknown or duplicate axioms for {name}")
+    return {"present": True, "audited_theorems": len(lines), "bad_axioms": 0}
 
 
-def main() -> None:
-    TW, tri_cls, quad_w = load_exact_y952()
-    bf = brute_force_small_N(TW, tri_cls, quad_w, max_n=12)
-    hygiene = scan_lean_hygiene()
-    axioms = check_axioms_file()
-    status = "ALL_PASSED" if axioms.get("present") else "ORACLE_PASSED_AWAITING_AXIOMS"
-    receipt = {
+def unique_keys(items):
+    data = dict(items)
+    require(len(data) == len(items), "Duplicate receipt key")
+    return data
+
+
+def verify_receipt(data, counts, hygiene, axioms):
+    expected = {
         "track": "P26_SA3_AllN_Lean4",
         "author": "Alexander Stephen Donahue",
         "orcid": "0009-0006-8168-9648",
-        "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "status": status,
-        "exhaustive_small_N": bf,
+        "status": "ALL_PASSED",
+        "exhaustive_small_N": counts,
         "lean_hygiene": hygiene,
         "axioms_audit": axioms,
     }
-    (ROOT / "oracle_receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps(receipt, indent=2))
-    assert status == "ALL_PASSED", f"Status is {status}"
+    receipt = json.loads(data, object_pairs_hook=unique_keys)
+    require(isinstance(receipt, dict), "Expected a receipt object")
+    stamp = receipt.pop("timestamp_utc", None)
+    require(isinstance(stamp, str) and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", stamp),
+            "Missing or malformed UTC timestamp")
+    datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ")
+    require(json.dumps(receipt, sort_keys=True) == json.dumps(expected, sort_keys=True),
+            "The recorded receipt differs from this replay")
+    return stamp
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--compare-lean", action="store_true",
+                        help="Check all finite moments using the compiled SA3Defs module")
+    args = parser.parse_args()
+    if args.compare_lean:
+        compare_lean()
+    counts = brute_force_small_N()
+    hygiene = scan_lean_hygiene()
+    axioms = check_axioms_file()
+    stamp = verify_receipt((ROOT / "oracle_receipt.json").read_bytes(), counts, hygiene, axioms)
+    print(json.dumps(counts, indent=2))
+    print(f"Finite replay agrees with the saved receipt from {stamp}.")
+    print("The all-N proof and its live axiom report require the separate Lean build.")
 
 
 if __name__ == "__main__":

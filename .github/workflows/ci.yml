@@ -20,8 +20,18 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verify SHA-256 checksums manifest
-        run: sha256sum -c CHECKSUMS.sha256
+      - name: Check every tracked file against the SHA-256 manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum -c --strict CHECKSUMS.sha256
+          git -c core.quotePath=false ls-files -- ':!CHECKSUMS.sha256' |
+            LC_ALL=C sort | diff -u <(cut -c67- CHECKSUMS.sha256) -
+
+      - name: Run the finite oracle and test rejection of damaged inputs
+        run: |
+          python3 -B -m unittest -v test_oracle.py
+          python3 -B verify_sa3_allN_oracle.py
 
       - name: Install elan and pinned Lean 4.35.0 toolchain
         run: |
@@ -51,5 +61,7 @@ jobs:
           cat /tmp/axioms_live.txt
           diff -u AXIOMS.txt /tmp/axioms_live.txt
 
-      - name: Run independent exact-arithmetic oracle
-        run: python3 verify_sa3_allN_oracle.py
+      - name: Compare all 794 finite moments with Lean
+        run: |
+          python3 -B verify_sa3_allN_oracle.py --compare-lean
+          git diff --exit-code

@@ -7,11 +7,9 @@ Author: Alexander Stephen Donahue (ORCID: 0009-0006-8168-9648)
 Affiliation: Independent Researcher, Spokane, Washington, USA
 SPDX-License-Identifier: Apache-2.0
 
-Verifies:
-1. Exact non-vacuity at concrete sizes `N = 1, 5, 25, 100, 1000` (including exact tight-zero
-   `lift8_952` witnesses proving the `952/2475` boundary is genuinely sharp, not slack).
-2. Negative adversarial controls proving `SARoundFeasible` REJECTS an inflated singleton moment
-   (`19041 / 49500 > 952 / 2475`) and REJECTS non-zero 3-AP moments (`y [0, 1, 2] = 1`).
+This file checks the sum at N = 1000 and concrete zero values.
+One binding inequality does not prove optimality of the whole relaxation.
+The negative controls use a nonzero 3-AP weight and a singleton weight of 33001.
 -/
 
 namespace SA3AllN.AdversarialTests
@@ -25,15 +23,18 @@ theorem nonvacuity_N1000 :
   have h := sa3_952_symFeasible_all_N 1000
   exact ⟨h.1, h.2.1⟩
 
-/-- Tightness witness: `lift8_952` achieves exact `0` on a genuine 3-AP lift (`[0, 1, 2]` with `{1, 3, 5}`
-    or `{0, 2, 4}`), confirming zero slack in the `952/2475` LP boundary. -/
+/-- Triples in arithmetic progression have zero weight. -/
 theorem tightness_zero_atom_3ap :
     y952 [0, 1, 2] = 0 ∧ y952 [0, 5, 10] = 0 := by decide
 
-/-- Tightness witness: exact `0` on a disjoint Mask `000` configuration (`d=5, x=2, y=3, z=7` etc.). -/
+/-- The edge (0,4,8) and the three negative literals on (1,3,9) are disjoint.
+    This particular lifted constraint is tight. -/
 theorem tightness_zero_lift8 :
-    lift8_952 0 1 3 4 6 false true true = 0 ∨ 0 ≤ lift8_952 0 1 3 4 6 false true true :=
-  Or.inr (lift8_952_all_nonneg 1 3 4 6 false true true (by decide) (by decide) (by decide) (by decide))
+    lift8_952 0 4 1 3 9 false false false = 0 := by decide +kernel
+
+/-- The former example has positive slack. Nonnegativity alone cannot test equality. -/
+theorem previous_lift8_positive_slack :
+    lift8_952 0 1 3 4 6 false true true = 4404 := by decide +kernel
 
 /-- Adversarial negative control 1: any pseudo-distribution assigning positive mass `1` to the
     3-AP `[0, 1, 2]` FAILS `SARoundFeasible 3 3 3 49500`! -/
